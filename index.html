@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Signal Trigger — Tactile Lab</title>
+  <!-- Load Tailwind CSS for responsive utility layout -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Google Fonts: Inter & JetBrains Mono for technical precision -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS: TACTILE LAB / SIGNAL DESIGN SYSTEM
+       ========================================================================== */
+    :root {
+      --bg-canvas: #0c0d0f;
+      --bg-grid: rgba(255, 255, 255, 0.04);
+      --bg-grid-major: rgba(255, 255, 255, 0.08);
+      --surface-1: #14161a;
+      --surface-2: #1c1f24;
+      --surface-radial: #16181d;
+      --border-hairline: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-primary: #f4f5f7;
+      --text-secondary: #8e939e;
+      --accent-signal: #ff4d1c; /* International Orange Signal */
+      --accent-signal-glow: rgba(255, 77, 28, 0.35);
+      --accent-emerald: #10b981;
+      --spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-elastic: cubic-bezier(0.34, 1.56, 0.64, 1);
+      --spring-smooth: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* ==========================================================================
+       ARCHITECTURAL MICRO-GRID BACKGROUND (SHIFT & FRAME / TACTILE LAB)
+       ========================================================================== */
+    .technical-canvas {
+      position: fixed;
+      inset: 0;
+      background-color: var(--bg-canvas);
+      background-image:
+        linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px),
+        linear-gradient(to right, var(--bg-grid-major) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--bg-grid-major) 1px, transparent 1px);
+      background-size: 24px 24px, 24px 24px, 120px 120px, 120px 120px;
+      background-position: center center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* Subtle radial vignette for depth */
+    .technical-canvas::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, transparent 25%, rgba(6, 7, 9, 0.78) 100%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* ==========================================================================
+       STAGE & EXPANDING RADIAL SETTINGS HALO
+       ========================================================================== */
+    .stage-center {
+      position: relative;
+      z-index: 10;
+      width: 340px;
+      height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Large Expanding Circle Behind Center Button (Triggered after 3s hold) */
+    .radial-aura {
+      position: absolute;
+      width: 310px;
+      height: 310px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #20242c 0%, #121418 75%);
+      border: 1px solid var(--border-strong);
+      box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.75),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14),
+        inset 0 -10px 25px rgba(0, 0, 0, 0.55);
+      transform: scale(0.28);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 0.65s var(--spring-elastic),
+        opacity 0.35s var(--spring-smooth);
+      z-index: 2;
+    }
+
+    /* Inner calibrated tick ring inside the expanded circle */
+    .radial-aura::before {
+      content: '';
+      position: absolute;
+      inset: 14px;
+      border-radius: 9999px;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      pointer-events: none;
+    }
+
+    .stage-center.settings-open .radial-aura {
+      transform: scale(1);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* ==========================================================================
+       CENTER TACTILE CIRCULAR LOGO BUTTON
+       ========================================================================== */
+    .trigger-wrapper {
+      position: relative;
+      width: 124px;
+      height: 124px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      transition: transform 0.5s var(--spring-snappy), opacity 0.4s ease;
+    }
+
+    /* When video is playing, center hub smoothly retracts */
+    body.state-playing .trigger-wrapper {
+      transform: scale(0.65);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* SVG 3-Second Hold Progress Ring */
+    .progress-ring-svg {
+      position: absolute;
+      inset: -12px;
+      width: 148px;
+      height: 148px;
+      transform: rotate(-90deg);
+      pointer-events: none;
+      z-index: 12;
+    }
+
+    .progress-ring-track {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.06);
+      stroke-width: 2.5;
+    }
+
+    .progress-ring-fill {
+      fill: none;
+      stroke: var(--accent-signal);
+      stroke-width: 3;
+      stroke-linecap: round;
+      stroke-dasharray: 427.256; /* 2 * PI * 68 */
+      stroke-dashoffset: 427.256;
+      filter: drop-shadow(0 0 8px var(--accent-signal-glow));
+      transition: stroke 0.2s ease;
+    }
+
+    /* Physical Machined Circular Button */
+    .core-button {
+      position: relative;
+      width: 112px;
+      height: 112px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #1f232a 0%, #121418 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        0 18px 36px rgba(0, 0, 0, 0.72),
+        0 4px 10px rgba(0, 0, 0, 0.5),
+        inset 0 1.5px 1px rgba(255, 255, 255, 0.18),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      outline: none;
+      touch-action: manipulation;
+      transition:
+        transform 0.32s var(--spring-elastic),
+        box-shadow 0.32s var(--spring-smooth),
+        border-color 0.25s ease;
+    }
+
+    /* Inner machined bezel ring */
+    .core-button::before {
+      content: '';
+      position: absolute;
+      inset: 7px;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      background: radial-gradient(circle at 50% 35%, rgba(255,255,255,0.04), transparent 70%);
+      pointer-events: none;
+    }
+
+    /* Hover kinetic lift */
+    @media (hover: hover) {
+      .core-button:hover {
+        transform: scale(1.045);
+        border-color: rgba(255, 255, 255, 0.28);
+        box-shadow:
+          0 22px 44px rgba(0, 0, 0, 0.8),
+          0 0 24px rgba(255, 255, 255, 0.05),
+          inset 0 1.5px 1px rgba(255, 255, 255, 0.24),
+          inset 0 -3px 6px rgba(0, 0, 0, 0.65);
+      }
+    }
+
+    /* Active / Holding Tactile Compression */
+    .core-button.is-pressing {
+      transform: scale(0.93);
+      border-color: var(--accent-signal);
+      box-shadow:
+        0 8px 18px rgba(0, 0, 0, 0.85),
+        0 0 28px var(--accent-signal-glow),
+        inset 0 2px 5px rgba(0, 0, 0, 0.8);
+    }
+
+    /* Center Emblem Letter */
+    .core-letter {
+      font-family: 'Inter', sans-serif;
+      font-weight: 700;
+      font-size: 2.35rem;
+      letter-spacing: -0.04em;
+      color: var(--text-primary);
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+      transition: transform 0.3s var(--spring-elastic), color 0.25s ease;
+      line-height: 1;
+    }
+
+    .core-button.is-pressing .core-letter {
+      color: #ffffff;
+      transform: scale(0.96);
+    }
+
+    /* Subtle pulse when in settings radial mode */
+    .stage-center.settings-open .core-button {
+      border-color: rgba(255, 77, 28, 0.5);
+      box-shadow:
+        0 14px 30px rgba(0, 0, 0, 0.8),
+        0 0 22px rgba(255, 77, 28, 0.18),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+    }
+
+    /* ==========================================================================
+       ORBITING RADIAL EDIT BUTTONS (APPEAR AROUND LOGO INSIDE EXPANDED CIRCLE)
+       ========================================================================== */
+    .orbit-btn {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      border-radius: 9999px;
+      background: linear-gradient(145deg, #272b34 0%, #17191f 100%);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 15;
+      box-shadow:
+        0 10px 22px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.2);
+      /* Start collapsed at center */
+      transform: translate(0px, 0px) scale(0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        transform 0.55s var(--spring-elastic),
+        opacity 0.3s ease,
+        background 0.2s ease,
+        border-color 0.2s ease,
+        color 0.2s ease;
+    }
+
+    .orbit-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke-width: 2;
+      transition: transform 0.25s var(--spring-elastic);
+    }
+
+    /* Orbit Positions when Radial Settings Aura expands (Radius = 104px) */
+    /* Top-Right / Top: Edit YouTube Link (Primary Action) */
+    .stage-center.settings-open .orbit-btn.btn-edit-video {
+      transform: translate(0px, -104px) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      transition-delay: 0.06s;
+    }
+
+    /* Bottom-Left: Edit Center Logo Letter */
+    .stage-center.settings-open .orbit-btn.btn-edit-letter {
+      transform: translate(-90px, 52px) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      transition-delay: 0.12s;
+    }
+
+    /* Bottom-Right: Close / Lock Settings */
+    .stage-center.settings-open .orbit-btn.btn-close-radial {
+      transform: translate(90px, 52px) scale(1);
+      opacity: 1;
+      pointer-events: auto;
+      transition-delay: 0.18s;
+    }
+
+    @media (hover: hover) {
+      .stage-center.settings-open .orbit-btn.btn-edit-video:hover {
+        transform: translate(0px, -104px) scale(1.12);
+        border-color: var(--accent-signal);
+        color: var(--accent-signal);
+      }
+      .stage-center.settings-open .orbit-btn.btn-edit-letter:hover {
+        transform: translate(-90px, 52px) scale(1.12);
+        border-color: rgba(255, 255, 255, 0.45);
+        color: #ffffff;
+      }
+      .stage-center.settings-open .orbit-btn.btn-close-radial:hover {
+        transform: translate(90px, 52px) scale(1.12);
+        border-color: rgba(255, 255, 255, 0.45);
+        color: #ffffff;
+      }
+    }
+
+    /* Floating Micro-Tag Tooltip on Orbit Buttons (only visible on hover) */
+    .orbit-label {
+      position: absolute;
+      bottom: -24px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      background: rgba(12, 13, 15, 0.9);
+      border: 1px solid var(--border-hairline);
+      padding: 2px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .orbit-btn:hover .orbit-label,
+    .orbit-btn:focus-visible .orbit-label {
+      opacity: 1;
+    }
+
+    /* ==========================================================================
+       TACTILE SETTINGS DRAWER / MODAL (EDIT YOUTUBE LINK & LOGO LETTER)
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(7, 8, 10, 0.78);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.32s var(--spring-smooth);
+    }
+
+    .modal-backdrop.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .tactile-card {
+      width: 100%;
+      max-width: 400px;
+      background: linear-gradient(180deg, #191c22 0%, #121418 100%);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow:
+        0 32px 64px rgba(0, 0, 0, 0.85),
+        inset 0 1px 1px rgba(255, 255, 255, 0.14);
+      transform: translateY(18px) scale(0.95);
+      transition: transform 0.42s var(--spring-elastic);
+    }
+
+    .modal-backdrop.is-visible .tactile-card {
+      transform: translateY(0) scale(1);
+    }
+
+    .mono-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-signal);
+    }
+
+    .tactile-input {
+      width: 100%;
+      background: #0b0c0e;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .tactile-input:focus {
+      border-color: var(--accent-signal);
+      box-shadow: 0 0 0 3px rgba(255, 77, 28, 0.18);
+    }
+
+    .btn-primary-signal {
+      background: var(--accent-signal);
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 13px;
+      letter-spacing: 0.01em;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      cursor: pointer;
+      box-shadow:
+        0 8px 20px rgba(255, 77, 28, 0.32),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      transition: transform 0.25s var(--spring-elastic), filter 0.2s ease;
+    }
+
+    .btn-primary-signal:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .btn-primary-signal:active {
+      transform: scale(0.97);
+    }
+
+    .btn-secondary-tactile {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-secondary);
+      font-weight: 500;
+      font-size: 13px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 12px;
+      padding: 12px 16px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-secondary-tactile:hover {
+      background: rgba(255, 255, 255, 0.11);
+      color: var(--text-primary);
+    }
+
+    .btn-secondary-tactile:active {
+      transform: scale(0.97);
+    }
+
+    /* ==========================================================================
+       CINEMA YOUTUBE PLAYER STAGE (FULLSCREEN / RESPONSIVE FRAME)
+       ========================================================================== */
+    .player-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: #050507;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+      transition:
+        opacity 0.45s var(--spring-smooth),
+        transform 0.55s var(--spring-snappy);
+    }
+
+    .player-overlay.is-active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: scale(1);
+    }
+
+    .player-frame-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      max-height: 100vh;
+      background: #000000;
+      overflow: hidden;
+    }
+
+    #yt-player-mount,
+    #yt-player-mount iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+
+    /* Unobtrusive corner exit button during video playback */
+    .player-exit-btn {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 60;
+      width: 42px;
+      height: 42px;
+      border-radius: 9999px;
+      background: rgba(15, 17, 21, 0.65);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: rgba(255, 255, 255, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0.45;
+      transition: opacity 0.25s ease, transform 0.25s var(--spring-elastic), border-color 0.2s ease;
+    }
+
+    .player-exit-btn:hover {
+      opacity: 1;
+      transform: scale(1.08);
+      border-color: var(--accent-signal);
+      color: #ffffff;
+    }
+
+    /* ==========================================================================
+       MINIMAL TOAST NOTIFICATION (REPLACES ALERT)
+       ========================================================================== */
+    .signal-toast {
+      position: fixed;
+      bottom: 28px;
+      left: 50%;
+      transform: translate(-50%, 20px);
+      z-index: 70;
+      background: #181b20;
+      border: 1px solid var(--border-strong);
+      border-radius: 9999px;
+      padding: 8px 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: var(--text-primary);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.35s var(--spring-elastic);
+    }
+
+    .signal-toast.is-shown {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .signal-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: var(--accent-signal);
+      box-shadow: 0 0 8px var(--accent-signal);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ========================================================================
+       1. HOME STAGE: ONLY THE CENTER TACTILE CIRCULAR LOGO BUTTON IS VISIBLE
+       ======================================================================== -->
+  <main class="technical-canvas" id="mainCanvas">
+    <div class="stage-center" id="stageCenter">
+
+      <!-- Large Expanding Circle Aura (Hidden until 3-second hold completes) -->
+      <div class="radial-aura" id="radialAura" aria-hidden="true"></div>
+
+      <!-- Orbiting Radial Edit Buttons (Animate outward around center logo) -->
+      <button
+        type="button"
+        class="orbit-btn btn-edit-video"
+        id="btnOpenVideoEdit"
+        aria-label="Edit YouTube Link"
+        title="Edit YouTube Link"
+      >
+        <!-- Video / Link Icon -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="23 7 16 12 23 17 23 7"></polygon>
+          <rect x="1" y="5" width="15" height="14" rx="2" ry="2"></rect>
+        </svg>
+        <span class="orbit-label">Video</span>
+      </button>
+
+      <button
+        type="button"
+        class="orbit-btn btn-edit-letter"
+        id="btnOpenLetterEdit"
+        aria-label="Edit Center Letter"
+        title="Edit Center Letter"
+      >
+        <!-- Type / Letter Icon -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="4 7 4 4 20 4 20 7"></polyline>
+          <line x1="9" y1="20" x2="15" y2="20"></line>
+          <line x1="12" y1="4" x2="12" y2="20"></line>
+        </svg>
+        <span class="orbit-label">Logo</span>
+      </button>
+
+      <button
+        type="button"
+        class="orbit-btn btn-close-radial"
+        id="btnCloseRadial"
+        aria-label="Close Settings"
+        title="Done"
+      >
+        <!-- Check / Close Icon -->
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <span class="orbit-label">Done</span>
+      </button>
+
+      <!-- Center Circular Logo Trigger + 3-Second Hold Progress Ring -->
+      <div class="trigger-wrapper" id="triggerWrapper">
+        <svg class="progress-ring-svg" viewBox="0 0 148 148" aria-hidden="true">
+          <circle class="progress-ring-track" cx="74" cy="74" r="68"></circle>
+          <circle class="progress-ring-fill" id="progressRingFill" cx="74" cy="74" r="68"></circle>
+        </svg>
+
+        <button
+          type="button"
+          class="core-button"
+          id="coreTriggerBtn"
+          aria-label="Play Video or Hold 3 Seconds for Settings"
+        >
+          <span class="core-letter" id="coreLetterDisplay">S</span>
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       2. YOUTUBE VIDEO PLAYER OVERLAY (AUTO-RETURNS ON VIDEO END)
+       ======================================================================== -->
+  <section class="player-overlay" id="playerOverlay" aria-hidden="true">
+    <button
+      type="button"
+      class="player-exit-btn"
+      id="btnExitPlayer"
+      aria-label="Return to Home"
+      title="Return"
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg>
+    </button>
+
+    <div class="player-frame-container">
+      <div id="yt-player-mount"></div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       3. EDIT MODAL (CHANGE YOUTUBE URL OR CENTER LOGO LETTER)
+       ======================================================================== -->
+  <div class="modal-backdrop" id="editModalBackdrop" aria-hidden="true">
+    <div class="tactile-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="flex items-center justify-between mb-4">
+        <span class="mono-tag" id="modalTag">SIGNAL // SOURCE CONFIG</span>
+        <button
+          type="button"
+          id="btnCloseModalX"
+          class="text-zinc-400 hover:text-white p-1 rounded-lg transition-colors"
+          aria-label="Close"
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <h2 class="text-lg font-semibold text-white tracking-tight mb-1" id="modalTitle">
+        Update YouTube Video
+      </h2>
+      <p class="text-xs text-zinc-400 mb-5 leading-relaxed" id="modalDesc">
+        Paste any YouTube link below. Tapping the center circle will play this video and return automatically when finished.
+      </p>
+
+      <!-- Video Link Form Section -->
+      <div id="videoInputGroup" class="space-y-3 mb-5">
+        <div>
+          <label for="ytUrlInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+            YouTube URL or Video ID
+          </label>
+          <input
+            type="text"
+            id="ytUrlInput"
+            class="tactile-input"
+            placeholder="https://youtu.be/hPr-Yc92qaY"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </div>
+        <div class="flex items-center justify-between text-[11px] font-mono">
+          <span class="text-zinc-500">ACTIVE ID: <strong id="previewVideoId" class="text-zinc-300">hPr-Yc92qaY</strong></span>
+          <button type="button" id="btnResetDefaultVideo" class="text-zinc-400 hover:text-white underline underline-offset-2">
+            Reset Default
+          </button>
+        </div>
+      </div>
+
+      <!-- Logo Letter Form Section -->
+      <div id="letterInputGroup" class="space-y-3 mb-5 hidden">
+        <div>
+          <label for="logoLetterInput" class="block text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5">
+            Center Emblem Letter (1–2 Chars)
+          </label>
+          <input
+            type="text"
+            id="logoLetterInput"
+            class="tactile-input text-center text-xl font-bold tracking-widest uppercase"
+            maxlength="2"
+            placeholder="S"
+            autocomplete="off"
+          />
+        </div>
+      </div>
+
+      <!-- Error / Validation Feedback -->
+      <p id="modalErrorMsg" class="text-xs text-rose-400 font-mono mb-4 hidden"></p>
+
+      <div class="flex items-center gap-2.5">
+        <button type="button" id="btnCancelModal" class="btn-secondary-tactile flex-1">
+          Cancel
+        </button>
+        <button type="button" id="btnSaveModal" class="btn-primary-signal flex-1">
+          Save Changes
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Status Toast -->
+  <div class="signal-toast" id="signalToast" role="status" aria-live="polite">
+    <span class="signal-dot"></span>
+    <span id="signalToastText">SAVED</span>
+  </div>
+
+  <!-- Load Official YouTube IFrame Player API -->
+  <script src="https://www.youtube.com/iframe_api"></script>
+
+  <script>
+    /**
+     * ==========================================================================
+     * SIGNAL TRIGGER APPLICATION CONTROLLER
+     * Clean finite state machine managing:
+     *   - IDLE: Only the centered circular logo button is visible
+     *   - HOLDING: 3-second progressive ring hold detection (mouse & touch)
+     *   - SETTINGS_RADIAL: Large circle expands behind logo + orbiting edit buttons
+     *   - EDIT_MODAL: Tactile editor for YouTube URL & Center Logo Letter
+     *   - PLAYING: Fullscreen YouTube playback with automatic return on ENDED
+     * ==========================================================================
+     */
+    (function () {
+      'use strict';
+
+      // Constants & Storage Keys
+      const DEFAULT_VIDEO_ID = 'hPr-Yc92qaY';
+      const DEFAULT_LETTER = 'S';
+      const HOLD_DURATION_MS = 3000; // Exact 3-second hold requirement
+      const QUICK_TAP_MAX_MS = 260;  // Max duration considered a quick click/tap
+      const RING_CIRCUMFERENCE = 2 * Math.PI * 68; // 427.256
+
+      const STORAGE_KEYS = {
+        VIDEO_ID: 'signal_trigger_yt_id_v1',
+        LETTER: 'signal_trigger_letter_v1'
+      };
+
+      // Application State
+      const state = {
+        mode: 'IDLE', // 'IDLE' | 'HOLDING' | 'SETTINGS_RADIAL' | 'EDIT_MODAL' | 'PLAYING'
+        videoId: localStorage.getItem(STORAGE_KEYS.VIDEO_ID) || DEFAULT_VIDEO_ID,
+        letter: localStorage.getItem(STORAGE_KEYS.LETTER) || DEFAULT_LETTER,
+        holdStartTime: 0,
+        holdRafId: null,
+        editTarget: 'video', // 'video' | 'letter'
+        ytPlayer: null,
+        ytApiReady: false,
+        pendingPlay: false,
+        toastTimer: null
+      };
+
+      // DOM Elements
+      const els = {
+        stageCenter: document.getElementById('stageCenter'),
+        coreTriggerBtn: document.getElementById('coreTriggerBtn'),
+        coreLetterDisplay: document.getElementById('coreLetterDisplay'),
+        progressRingFill: document.getElementById('progressRingFill'),
+        btnOpenVideoEdit: document.getElementById('btnOpenVideoEdit'),
+        btnOpenLetterEdit: document.getElementById('btnOpenLetterEdit'),
+        btnCloseRadial: document.getElementById('btnCloseRadial'),
+        playerOverlay: document.getElementById('playerOverlay'),
+        btnExitPlayer: document.getElementById('btnExitPlayer'),
+        editModalBackdrop: document.getElementById('editModalBackdrop'),
+        btnCloseModalX: document.getElementById('btnCloseModalX'),
+        btnCancelModal: document.getElementById('btnCancelModal'),
+        btnSaveModal: document.getElementById('btnSaveModal'),
+        modalTag: document.getElementById('modalTag'),
+        modalTitle: document.getElementById('modalTitle'),
+        modalDesc: document.getElementById('modalDesc'),
+        videoInputGroup: document.getElementById('videoInputGroup'),
+        letterInputGroup: document.getElementById('letterInputGroup'),
+        ytUrlInput: document.getElementById('ytUrlInput'),
+        logoLetterInput: document.getElementById('logoLetterInput'),
+        previewVideoId: document.getElementById('previewVideoId'),
+        btnResetDefaultVideo: document.getElementById('btnResetDefaultVideo'),
+        modalErrorMsg: document.getElementById('modalErrorMsg'),
+        signalToast: document.getElementById('signalToast'),
+        signalToastText: document.getElementById('signalToastText')
+      };
+
+      // Initialize UI from saved state
+      function initUI() {
+        els.coreLetterDisplay.textContent = state.letter;
+        els.previewVideoId.textContent = state.videoId;
+        setRingProgress(0);
+      }
+
+      // Show sleek status feedback pill
+      function showToast(message) {
+        if (state.toastTimer) clearTimeout(state.toastTimer);
+        els.signalToastText.textContent = message;
+        els.signalToast.classList.add('is-shown');
+        state.toastTimer = setTimeout(() => {
+          els.signalToast.classList.remove('is-shown');
+        }, 2200);
+      }
+
+      // ========================================================================
+      // YOUTUBE URL PARSER (SUPPORTS ALL YOUTUBE LINK FORMATS & RAW 11-CHAR ID)
+      // ========================================================================
+      function extractYouTubeId(input) {
+        if (!input || typeof input !== 'string') return null;
+        const trimmed = input.trim();
+
+        // Raw 11-character YouTube video ID
+        if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+          return trimmed;
+        }
+
+        // Standard, Short, Embed, Live, or Mobile YouTube URLs
+        const patterns = [
+          /(?:youtube\.com\/watch\?v=|youtube\.com\/watch\?.+&v=)([a-zA-Z0-9_-]{11})/,
+          /youtu\.be\/([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+          /youtube\.com\/live\/([a-zA-Z0-9_-]{11})/
+        ];
+
+        for (const regex of patterns) {
+          const match = trimmed.match(regex);
+          if (match && match[1]) {
+            return match[1];
+          }
+        }
+        return null;
+      }
+
+      // ========================================================================
+      // YOUTUBE IFRAME API INTEGRATION & AUTOMATIC RETURN ON ENDED
+      // ========================================================================
+      window.onYouTubeIframeAPIReady = function () {
+        state.ytApiReady = true;
+        if (state.pendingPlay) {
+          state.pendingPlay = false;
+          launchYouTubePlayer();
+        }
+      };
+
+      function launchYouTubePlayer() {
+        state.mode = 'PLAYING';
+        document.body.classList.add('state-playing');
+        els.playerOverlay.classList.add('is-active');
+        els.playerOverlay.setAttribute('aria-hidden', 'false');
+
+        // If API hasn't finished loading yet, queue playback
+        if (!state.ytApiReady || typeof YT === 'undefined' || !YT.Player) {
+          state.pendingPlay = true;
+          return;
+        }
+
+        // Destroy any existing instance to ensure clean playback & fresh ENDED binding
+        if (state.ytPlayer && typeof state.ytPlayer.destroy === 'function') {
+          try {
+            state.ytPlayer.destroy();
+          } catch (e) {
+            // Ignore cleanup errors
+          }
+          state.ytPlayer = null;
+        }
+
+        // Recreate mount div
+        const container = els.playerOverlay.querySelector('.player-frame-container');
+        container.innerHTML = '<div id="yt-player-mount"></div>';
+
+        state.ytPlayer = new YT.Player('yt-player-mount', {
+          videoId: state.videoId,
+          playerVars: {
+            autoplay: 1,
+            rel: 0,
+            modestbranding: 1,
+            playsinline: 1,
+            controls: 1,
+            fs: 1
+          },
+          events: {
+            onReady: function (event) {
+              event.target.playVideo();
+            },
+            onStateChange: function (event) {
+              // YT.PlayerState.ENDED === 0
+              // Automatically return to the home screen with the circle logo when finished
+              if (event.data === YT.PlayerState.ENDED) {
+                closeYouTubePlayer(true);
+              }
+            },
+            onError: function () {
+              showToast('VIDEO UNAVAILABLE');
+              closeYouTubePlayer(false);
+            }
+          }
+        });
+      }
+
+      function closeYouTubePlayer(completedNaturally) {
+        if (state.mode !== 'PLAYING') return;
+
+        els.playerOverlay.classList.remove('is-active');
+        els.playerOverlay.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('state-playing');
+        state.mode = 'IDLE';
+
+        // Stop & clean up video after transition finishes
+        setTimeout(() => {
+          if (state.ytPlayer && typeof state.ytPlayer.destroy === 'function') {
+            try {
+              state.ytPlayer.destroy();
+            } catch (e) {
+              // Ignore
+            }
+            state.ytPlayer = null;
+          }
+        }, 450);
+
+        if (completedNaturally) {
+          // Subtle confirmation feedback upon returning to home logo
+          setTimeout(() => showToast('PLAYBACK COMPLETE'), 350);
+        }
+      }
+
+      // ========================================================================
+      // 3-SECOND LONG PRESS & SHORT CLICK INTERACTION PHYSICS
+      // ========================================================================
+      function setRingProgress(progressRatio) {
+        const clamped = Math.max(0, Math.min(1, progressRatio));
+        const offset = RING_CIRCUMFERENCE * (1 - clamped);
+        els.progressRingFill.style.strokeDashoffset = offset;
+      }
+
+      function updateHoldLoop(timestamp) {
+        if (state.mode !== 'HOLDING') return;
+
+        const elapsed = timestamp - state.holdStartTime;
+        const progress = elapsed / HOLD_DURATION_MS;
+
+        setRingProgress(progress);
+
+        if (elapsed >= HOLD_DURATION_MS) {
+          // 3 Seconds Reached! Trigger Expanding Circle & Radial Edit Buttons
+          completeHoldIntoRadialSettings();
+          return;
+        }
+
+        state.holdRafId = requestAnimationFrame(updateHoldLoop);
+      }
+
+      function handlePressStart(e) {
+        // Ignore right-clicks
+        if (e.type === 'mousedown' && e.button !== 0) return;
+
+        // If radial settings are already open, tapping center button closes radial settings
+        if (state.mode === 'SETTINGS_RADIAL') {
+          closeRadialSettings();
+          return;
+        }
+
+        if (state.mode !== 'IDLE') return;
+
+        state.mode = 'HOLDING';
+        state.holdStartTime = performance.now();
+        els.coreTriggerBtn.classList.add('is-pressing');
+        els.progressRingFill.style.transition = 'none';
+
+        state.holdRafId = requestAnimationFrame(updateHoldLoop);
+      }
+
+      function handlePressEnd(e) {
+        if (state.mode !== 'HOLDING') return;
+
+        const elapsed = performance.now() - state.holdStartTime;
+        cancelAnimationFrame(state.holdRafId);
+        els.coreTriggerBtn.classList.remove('is-pressing');
+
+        // Smoothly retract progress ring
+        els.progressRingFill.style.transition = 'stroke-dashoffset 0.28s cubic-bezier(0.22, 1, 0.36, 1)';
+        setRingProgress(0);
+
+        if (elapsed < QUICK_TAP_MAX_MS && e.type !== 'mouseleave' && e.type !== 'touchcancel') {
+          // Short Click / Tap -> Play YouTube Video
+          state.mode = 'IDLE';
+          launchYouTubePlayer();
+        } else {
+          // Released before 3 seconds -> Cancel hold cleanly back to IDLE
+          state.mode = 'IDLE';
+        }
+      }
+
+      function completeHoldIntoRadialSettings() {
+        cancelAnimationFrame(state.holdRafId);
+        els.coreTriggerBtn.classList.remove('is-pressing');
+
+        // Trigger subtle haptic feedback if supported on mobile
+        if (navigator.vibrate) {
+          try { navigator.vibrate(28); } catch (e) {}
+        }
+
+        state.mode = 'SETTINGS_RADIAL';
+        els.stageCenter.classList.add('settings-open');
+
+        // Reset ring cleanly after brief highlight
+        setTimeout(() => {
+          els.progressRingFill.style.transition = 'stroke-dashoffset 0.4s ease';
+          setRingProgress(0);
+        }, 220);
+      }
+
+      function closeRadialSettings() {
+        els.stageCenter.classList.remove('settings-open');
+        if (state.mode === 'SETTINGS_RADIAL') {
+          state.mode = 'IDLE';
+        }
+      }
+
+      // ========================================================================
+      // EDIT MODAL FLOW (CHANGE YOUTUBE VIDEO LINK OR CENTER LOGO LETTER)
+      // ========================================================================
+      function openEditModal(target) {
+        state.editTarget = target;
+        state.mode = 'EDIT_MODAL';
+        els.modalErrorMsg.classList.add('hidden');
+
+        if (target === 'video') {
+          els.modalTag.textContent = 'SIGNAL // VIDEO SOURCE';
+          els.modalTitle.textContent = 'Change YouTube Video';
+          els.modalDesc.textContent = 'Paste a YouTube link below. Tapping the center circle will play this video and return here once it finishes.';
+          els.videoInputGroup.classList.remove('hidden');
+          els.letterInputGroup.classList.add('hidden');
+          els.ytUrlInput.value = `https://youtu.be/${state.videoId}`;
+          els.previewVideoId.textContent = state.videoId;
+        } else {
+          els.modalTag.textContent = 'SIGNAL // EMBLEM MARK';
+          els.modalTitle.textContent = 'Edit Center Letter';
+          els.modalDesc.textContent = 'Customize the letter displayed inside the center circular button.';
+          els.videoInputGroup.classList.add('hidden');
+          els.letterInputGroup.classList.remove('hidden');
+          els.logoLetterInput.value = state.letter;
+        }
+
+        els.editModalBackdrop.classList.add('is-visible');
+        els.editModalBackdrop.setAttribute('aria-hidden', 'false');
+
+        setTimeout(() => {
+          if (target === 'video') {
+            els.ytUrlInput.focus();
+            els.ytUrlInput.select();
+          } else {
+            els.logoLetterInput.focus();
+            els.logoLetterInput.select();
+          }
+        }, 120);
+      }
+
+      function closeEditModal(returnToHome = false) {
+        els.editModalBackdrop.classList.remove('is-visible');
+        els.editModalBackdrop.setAttribute('aria-hidden', 'true');
+
+        if (returnToHome) {
+          closeRadialSettings();
+          state.mode = 'IDLE';
+        } else {
+          state.mode = 'SETTINGS_RADIAL';
+        }
+      }
+
+      function saveModalChanges() {
+        els.modalErrorMsg.classList.add('hidden');
+
+        if (state.editTarget === 'video') {
+          const parsedId = extractYouTubeId(els.ytUrlInput.value);
+          if (!parsedId) {
+            els.modalErrorMsg.textContent = 'Invalid YouTube URL or 11-character Video ID.';
+            els.modalErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          state.videoId = parsedId;
+          localStorage.setItem(STORAGE_KEYS.VIDEO_ID, parsedId);
+          els.previewVideoId.textContent = parsedId;
+          closeEditModal(true);
+          showToast('VIDEO LINK UPDATED');
+        } else {
+          const rawLetter = els.logoLetterInput.value.trim().toUpperCase();
+          if (!rawLetter) {
+            els.modalErrorMsg.textContent = 'Please enter at least 1 character.';
+            els.modalErrorMsg.classList.remove('hidden');
+            return;
+          }
+
+          state.letter = rawLetter.slice(0, 2);
+          localStorage.setItem(STORAGE_KEYS.LETTER, state.letter);
+          els.coreLetterDisplay.textContent = state.letter;
+          closeEditModal(true);
+          showToast('LOGO MARK UPDATED');
+        }
+      }
+
+      // ========================================================================
+      // EVENT LISTENERS (MOUSE, TOUCH, KEYBOARD & RADIAL CONTROLS)
+      // ========================================================================
+      // Prevent native context menu on long press
+      els.coreTriggerBtn.addEventListener('contextmenu', (e) => e.preventDefault());
+
+      // Mouse Events
+      els.coreTriggerBtn.addEventListener('mousedown', handlePressStart);
+      window.addEventListener('mouseup', (e) => {
+        if (state.mode === 'HOLDING') handlePressEnd(e);
+      });
+      els.coreTriggerBtn.addEventListener('mouseleave', (e) => {
+        if (state.mode === 'HOLDING') handlePressEnd(e);
+      });
+
+      // Touch Events (Mobile & Tablet)
+      els.coreTriggerBtn.addEventListener('touchstart', (e) => {
+        e.preventDefault(); // Prevents simulated mouse events & ghost clicks
+        handlePressStart(e);
+      }, { passive: false });
+
+      els.coreTriggerBtn.addEventListener('touchend', (e) => {
+        e.preventDefault();
+        handlePressEnd(e);
+      }, { passive: false });
+
+      els.coreTriggerBtn.addEventListener('touchcancel', (e) => {
+        handlePressEnd(e);
+      });
+
+      // Keyboard accessibility (Enter / Space)
+      els.coreTriggerBtn.addEventListener('keydown', (e) => {
+        if ((e.key === 'Enter' || e.key === ' ') && state.mode === 'IDLE') {
+          e.preventDefault();
+          launchYouTubePlayer();
+        }
+      });
+
+      // Orbiting Radial Buttons
+      els.btnOpenVideoEdit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditModal('video');
+      });
+
+      els.btnOpenLetterEdit.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openEditModal('letter');
+      });
+
+      els.btnCloseRadial.addEventListener('click', (e) => {
+        e.stopPropagation();
+        closeRadialSettings();
+      });
+
+      // Tapping outside the radial circle closes radial settings smoothly
+      document.getElementById('mainCanvas').addEventListener('click', (e) => {
+        if (state.mode === 'SETTINGS_RADIAL' && !els.stageCenter.contains(e.target)) {
+          closeRadialSettings();
+        }
+      });
+
+      // Modal Controls
+      els.btnCloseModalX.addEventListener('click', () => closeEditModal(false));
+      els.btnCancelModal.addEventListener('click', () => closeEditModal(false));
+      els.btnSaveModal.addEventListener('click', saveModalChanges);
+
+      els.ytUrlInput.addEventListener('input', () => {
+        const parsed = extractYouTubeId(els.ytUrlInput.value);
+        els.previewVideoId.textContent = parsed ? parsed : '—';
+        els.modalErrorMsg.classList.add('hidden');
+      });
+
+      els.ytUrlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveModalChanges();
+      });
+
+      els.logoLetterInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') saveModalChanges();
+      });
+
+      els.btnResetDefaultVideo.addEventListener('click', () => {
+        els.ytUrlInput.value = `https://youtu.be/${DEFAULT_VIDEO_ID}`;
+        els.previewVideoId.textContent = DEFAULT_VIDEO_ID;
+        els.modalErrorMsg.classList.add('hidden');
+      });
+
+      // Manual Exit Button on Video Player
+      els.btnExitPlayer.addEventListener('click', () => closeYouTubePlayer(false));
+
+      // Escape key handling
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          if (state.mode === 'EDIT_MODAL') closeEditModal(false);
+          else if (state.mode === 'SETTINGS_RADIAL') closeRadialSettings();
+          else if (state.mode === 'PLAYING') closeYouTubePlayer(false);
+        }
+      });
+
+      // Boot Application
+      initUI();
+    })();
+  </script>
+</body>
+</html>
